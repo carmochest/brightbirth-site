@@ -503,6 +503,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 .sh.arrive{display:flex;flex-direction:column;gap:14px}
 .sh.arrive .seg{width:100%}.sh.arrive .seg button{flex:1}.sh.arrive .btn.full{min-height:52px;font-size:17px}
 .vrow.rec .dclr{background:none;color:var(--ink-2);font-size:20px}
+.big .zz{display:block;font-size:30px;letter-spacing:-.01em;line-height:1.15;padding:6px 0 4px}
 </style>
 
 <canvas id="sky" aria-hidden="true"></canvas><div id="probe" aria-hidden="true"></div>
@@ -532,7 +533,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 <script>
 /* ---------- shared sync ---------- */
 
-const APP_NAME="Bright Birth", APP_VERSION="0.26";
+const APP_NAME="Bright Birth", APP_VERSION="0.27";
 const PRICE={mo:"$7.99",yr:"$39.99",yrMo:"$3.33",save:"58%"};
 const NT="";   // stands for the child's name in every string; swapped in at the last moment
 const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
@@ -650,7 +651,7 @@ function perKg(age){ return age<1?60:age<2?80:age<3?100:age<4?120:age<5?135:age<
 function gainGuide(age){ return age<90?[150,200]:age<180?[100,150]:[70,90]; }
 const stepTo=(now,goal,by)=>now===null||now===undefined?goal:now+Math.max(-by,Math.min(by,goal-now));
 /* ── goals: where the parents want the schedule to go. Age-appropriate defaults; a goal the parent sets steers the plan one small step at a time from what the baby is actually doing ── */
-function goalDefaults(age){ const a=age===null?0:adjAge(age); const g={bed:a<90?"20:30":a<180?"19:30":"19:00",stretch:a<14?4:a<30?5:a<60?6:a<90?7:a<120?8:a<180?9:10,feeds:a<30?(S.feedType==="breast"?10:8):a<90?7:a<180?6:a<270?5:4,last:a<90?"23:00":a<150?"22:30":a<180?"22:00":"",naps:a<90?4:a<180?3:a<450?2:1}; const wc=weightCap(a,scheduleDate(bkkNow())); if(wc){ g.stretch=Math.min(g.stretch,wc.night); g.feeds=Math.max(g.feeds,Math.min(Math.max(8,g.feeds),Math.ceil((24-wc.night)/wc.day)+1)); } return g; }
+function goalDefaults(age){ const a=age===null?0:adjAge(age); const g={bed:a<90?"20:30":a<180?"19:30":"19:00",stretch:a<14?4:a<30?5:a<60?6:a<90?7:a<120?8:a<180?9:10,feeds:a<30?(S.feedType==="breast"?10:8):a<90?(S.feedType==="breast"?8:7):a<180?6:a<270?5:4,last:a<90?"23:00":a<150?"22:30":a<180?"22:00":"",naps:a<90?4:a<180?3:a<450?2:1}; const wc=weightCap(a,scheduleDate(bkkNow())); if(wc){ g.stretch=Math.min(g.stretch,wc.night); g.feeds=Math.max(g.feeds,Math.min(Math.max(8,g.feeds),Math.ceil((24-wc.night)/wc.day)+1)); } return g; }
 function goals(age){ const g=Object.assign({},goalDefaults(age),S.goalsOv||{}); g.last=""; return g; }
 const goalSet=k=>(S.goalsOv||{})[k]!==undefined;
 /* what the baby has actually been doing over the last four logged days */
@@ -735,9 +736,9 @@ function build(dow,date){
   /* 's feeds: plan, then live prediction from the last real feed */
   const plan=sortedFeeds().filter(f=>!f.off).map(f=>({h:toH(f.t),key:"feed@"+f.t}));
   const real=log.filter(isFeed); const hist=typicalGap(); const stretchN=maxStretch(age,date,true), stretchD=maxStretch(age,date,false); const gap=Math.min(glideGap(age,date,hist,stretchD,stretchN),stretchD), ngap=Math.min(hist.ngap,stretchN), learned=hist.learned; const [NF0,BE0]=bedWin(), fgap=firstStretch(date,ngap,stretchN), gapAfter=h=>h<NF0?gap:h<=BE0?fgap:ngap; const bedSet=goalSet("bed")&&age!==null, bfT=bedSet?bedPlan(date,age).h-0.5:null, lateBed=bedSet&&toH(goals(age).bed)>=toH(goalDefaults(age).bed)+1;
-  const stepFrom=h=>{ const hh=h<DAY_START?h+24:h; let t=h+gapAfter(hh), bed=false; const R=bfT-hh; if(bedSet&&h>=DAY_START&&hh<NF0&&R>=gap*0.5&&R<=gap*2.5){ const n=Math.max(1,Math.round(R/gap),Math.ceil((R-0.01)/stretchD)); t=h+R/n; bed=n===1; } else if(bedSet&&hh<NF0&&t>=NF0&&t<=BE0) bed=true; return [t,bed]; };
+  const stepFrom=h=>{ const hh=h<DAY_START?h+24:h; let t=h+gapAfter(hh), bed=false; const R=bfT-hh; if(bedSet&&h>=DAY_START&&hh<NF0&&R>=gap*0.5&&R<=gap*2.5){ const n=Math.max(1,Math.round(R/gap),Math.ceil((R-0.01)/stretchD)); t=h+R/n; bed=n===1; } else if(bedSet&&hh<NF0&&t>=NF0){ bed=true; if(t>bfT) t=Math.max(bfT,h+1); } return [t,bed]; };
   const enforce=age!==null&&(adjAge(age)<90||!!weightCap(age,date));   // waking for a feed at the limit: first three months, or while weight is low
-  let sw=lastSW(log), carried=false, ysw=null; if(isToday){ const yy=carriedSleep(L[addDays(date,-1)]); if(yy){ ysw=yy; if(!sw){ sw=yy; carried=true; } } } const sleeping=isToday&&!!(sw&&sw.type==="sleep");
+  let sw=lastSW(log), carried=false, ysw=null; if(isToday){ const yy=carriedSleep(L[addDays(date,-1)]); if(yy){ ysw=yy; if(!sw){ sw=yy; carried=true; } } } const sleeping=isToday&&!!(sw&&sw.type==="sleep"), zNight=sleeping&&!carried&&age!==null&&toH(sw.t)>=Math.min(bedPlan(date,age).h,toH(goals(age).bed))-0.75;   // down for the night, not an evening nap
   let feeds=[], nextOver=null; const g0=goals(age); const noFeed=(g0.last&&(m46()||(maxStretch(age,date,true)>=7)))?[toH(g0.last)+0.6,31.5]:null;
   const yLast=(()=>{ if(!isToday||real.length) return null; const y=L[addDays(date,-1)]; const yl=y&&(y.entries||[]).filter(isFeed).sort((a,b)=>toH(a.t)-toH(b.t)).slice(-1)[0]; if(!yl) return null; const h=toH(yl.t)-24; return h>=-10?h:null; })();   // a feed after 02:00 carries into the new day
   if(isToday&&(real.length||yLast!==null)){ const last=real.length?toH(real[real.length-1].t):yLast, first=real.length?toH(real[0].t):yLast;
@@ -748,8 +749,8 @@ function build(dow,date){
     while(t<30){ const key=pre+fmt(due&&firstP&&planH!=null?planH:t);
       if(skips.has(key)&&!stretched){ stretched=true; pre="stretch@"; const alt=Math.max(last+(nightLast?stretchN:stretchD),(planH!=null?planH:t)); if(alt>nowA+0.05){ t=alt; due=false; planH=null; } else { planH=alt; t=nowA+0.03; due=true; } continue; }   // skipped → stretch to his safe maximum from the last real feed
       if(skips.has(key)){ t+=gap; firstP=false; continue; }
-      if(!(noFeed&&t>noFeed[0]&&t<noFeed[1])) { const wake=firstP&&sleeping&&((lateBed&&bedF&&pre==="feed@")||(enforce&&nowA>=limitAt-0.01)); feeds.push({h:t,key,pred:true,due:due&&firstP,plan:due&&firstP?planH:null,wake,bed:bedF,limit:firstP&&enforce?limitAt:null,whenWakes:due&&firstP&&sleeping&&!wake,stretch:pre==="stretch@"&&firstP}); } pre="feed@"; [t,bedF]=stepFrom(t); firstP=false; }
-    if(!feeds.some(f=>f.pred)) nextOver={h:t,pred:true,over:true,whenWakes:sleeping};
+      if(!(noFeed&&t>noFeed[0]&&t<noFeed[1])) { const wake=firstP&&sleeping&&enforce&&nowA>=limitAt-0.01, nightZ=firstP&&zNight&&(planH!=null?planH:t)>=NF; feeds.push({h:t,key,pred:true,nightZ,due:due&&firstP,plan:due&&firstP?planH:null,wake,bed:bedF,limit:firstP&&enforce?limitAt:null,whenWakes:due&&firstP&&sleeping&&!wake,stretch:pre==="stretch@"&&firstP}); } pre="feed@"; [t,bedF]=stepFrom(t); firstP=false; }
+    if(!feeds.some(f=>f.pred)) nextOver={h:t,pred:true,over:true,whenWakes:sleeping,nightZ:zNight};
   } else if(isToday){ plan.forEach(f=>{ if(f.h<nowA-0.75) feeds.push({...f,missed:true}); }); const nextPlan=plan.find(f=>f.h>=nowA-0.75); let t=nextPlan?Math.max(nextPlan.h,nowA+0.03):nowA+0.03; const overdue=t<=nowA+0.06; let firstP=true;
     while(t<30){ if(!(noFeed&&t>noFeed[0]&&t<noFeed[1])) feeds.push({h:t,key:"feed@"+fmt(firstP&&overdue&&nextPlan?nextPlan.h:t),pred:!firstP||overdue,due:firstP&&overdue,plan:firstP&&overdue&&nextPlan?nextPlan.h:null,whenWakes:firstP&&overdue&&sleeping}); t=stepFrom(t)[0]; firstP=false; } }
   else plan.forEach(f=>feeds.push({...f}));
@@ -767,7 +768,7 @@ function suggestions0(today,age,T,ask){
   if(S.birth&&age!==null&&goalSet("bed")){ const bp=bedPlan(today,age); const h=nowAbs(); const downTonight=((L[today]&&L[today].entries)||[]).some(x=>x.type==="sleep"&&toH(x.t)>=bp.h-0.75); const nd=T?nextFeedDue(T,h):null; const feedFirst=!!(nd&&nd.at<=h+0.25); if(h>=bp.h-0.5&&h<bp.h+0.75&&!sleepingNow()&&!downTonight&&!feedFirst&&!ask&&!snoozed("bedtime"+today)) out.push({key:"bedtime"+today,h:`Bedtime ${fmtD(bp.h)}`,t:bp.now!==null&&Math.abs(bp.h-bp.goal)>0.05?`Heading for ${fmtD(bp.goal)}, 15 minutes at a time`:"time to wind down",yesLabel:"😴 Asleep",yes:()=>{ addLog("sleep"); }}); }
   if(age!==null&&age>=10&&S.birth){ const g=goals(age); const hist=typicalGap(); const capN=maxStretch(age,today,true); const last3=[-3,-2,-1].map(k=>addDays(today,k)), last4=[-4,-3,-2,-1].map(k=>addDays(today,k));
     
-    const fd=last4.map(d=>dayStats(d,today,nowAbs())).filter(x=>x.feeds>0); if(fd.length>=3){ const avgF=fd.reduce((a,x)=>a+x.feeds,0)/fd.length, okIn=fd.every(x=>x.tg&&x.ml>=x.tg*0.9); if(okIn&&avgF>g.feeds+0.4&&!goalSet("feeds")&&!snoozed("feeds")) out.push({key:"feeds",h:`Try ${g.feeds} feeds a day?`,t:`${NT} has been getting enough milk in ${Math.round(avgF)} feeds. Ask your paediatrician if unsure.`,yes:()=>{ S.goalsOv=S.goalsOv||{}; S.goalsOv.feeds=g.feeds; saveSettings(); toast("Goal set to "+g.feeds+" feeds a day"); }}); }
+    const fd=last4.map(d=>dayStats(d,today,nowAbs())).filter(x=>x.feeds>0); if(fd.length>=3){ const avgF=fd.reduce((a,x)=>a+x.feeds,0)/fd.length, okIn=fd.every(x=>x.tg&&x.ml>=x.tg*0.9); if(okIn&&onTrack(today)&&!(S.feedType==="breast"&&adjAge(age)<90)&&avgF>g.feeds+0.4&&!goalSet("feeds")&&!snoozed("feeds")) out.push({key:"feeds",h:`Try ${g.feeds} feeds a day?`,t:`${NT} has been getting enough milk in ${Math.round(avgF)} feeds. Ask your paediatrician if unsure.`,yes:()=>{ S.goalsOv=S.goalsOv||{}; S.goalsOv.feeds=g.feeds; saveSettings(); toast("Goal set to "+g.feeds+" feeds a day"); }}); }
     const beds=last4.map(bedOn).filter(x=>x!==null); if(beds.length>=3){ const med=beds.slice().sort((a,b)=>a-b)[Math.floor(beds.length/2)]; const spread=Math.max(...beds)-Math.min(...beds); if(spread<=0.75&&Math.abs(med-toH(g.bed))>0.34&&!goalSet("bed")&&!snoozed("bed")) out.push({key:"bed",h:`Make bedtime ${fmtD(Math.round(med*4)/4)}?`,t:`That is when ${NT} has been falling asleep. The guide is ${tD(g.bed)}.`,yes:()=>{ S.goalsOv=S.goalsOv||{}; S.goalsOv.bed=fmt(Math.round(med*4)/4); saveSettings(); toast("Bedtime updated"); }}); }
     const naps=last4.map(napsOn).filter(n=>n>0); if(naps.length>=3){ const typ=naps.slice().sort((a,b)=>a-b)[Math.floor(naps.length/2)]; if(typ<=g.naps-1&&typ>=1&&!goalSet("naps")&&!snoozed("naps")) out.push({key:"naps",h:`Plan for ${typ} nap${typ===1?"":"s"}?`,t:`That is what ${NT} has been taking most days.`,yes:()=>{ S.goalsOv=S.goalsOv||{}; S.goalsOv.naps=typ; saveSettings(); toast("Goal set to "+typ+" nap"+(typ===1?"":"s")+" a day"); }}); }
   }
@@ -843,8 +844,8 @@ function render(){
   { const vl=S.birth&&hOK()?vaxLine(today):null; const vc=$("vaxCard"); vc.hidden=!(vl&&vl.near&&paid()); if(vl&&vl.near){ vc.className="card vaxcard"+(vl.hot?" hot":""); vc.innerHTML=`<span class="ic">💉</span><span><b>${vl.title}</b><small>${vl.sub}</small></span><span class="chev">›</span>`; } }
   $("feedcard").classList.toggle("due",!!(guided()&&paid()&&S.birth&&next&&next.due&&!next.whenWakes&&(overdueBy>=1/3||next.wake)));
   setHTML($("feedcard"),S.birth?`
-    <div class="nowgrid">${!guided()?offNext(last,nowA):!paid()?freeNext(last,nowA):`<div><div class="lab nl">${next&&next.bed&&next.pred?"Bedtime feed":ui("next")}</div><div class="big">${next?bigT(next.due&&next.plan?next.plan:next.h):"—"}</div>
-      <div class="sub">${next?(next.wake&&next.due?("Wake to feed · due now"):next.whenWakes?tr("Feed when he wakes")+(next.over?` · ~${fmtD(next.h)}`:next.limit?(` · by ${fmtD(next.limit)} at the latest`):""):next.stretch&&!next.due?(`stretched · by ${fmtD(next.h)} at the latest`):next.due?(next.plan&&nowA-next.plan>=0.05?(`due ${fmtDur((nowA-next.plan)*60)} ago`):tr("Feed · due now")):tr(mins>60?`in ${Math.floor(mins/60)} h ${pad(mins%60)} min`:`in ${mins} min`)):"nothing more before "+tD("06:00")}${next&&next.key?`<button class="skip" data-skip="${next.key}">${ui("skip")}</button>`:next&&next.over?`<button class="skip" data-skip="feed@${fmt(next.h)}">${ui("skip")}</button>`:""}${last?`<span class="last">${ui("last")} ${tD(last.t)}${last.type==="bottle"?` · ${vol(last.ml)}`:" · "+("breast")}</span>`:""}</div></div>`}
+    <div class="nowgrid">${!guided()?offNext(last,nowA):!paid()?freeNext(last,nowA):`<div><div class="lab nl">${next&&next.bed&&next.pred&&!next.nightZ?"Bedtime feed":ui("next")}</div><div class="big">${next?(next.nightZ?(next.limit?bigT(next.limit):`<span class="zz">When he wakes</span>`):bigT(next.due&&next.plan?next.plan:next.h)):"—"}</div>
+      <div class="sub">${next?(next.nightZ?(next.wake?"Wake to feed · due now":next.limit?"Feed when he wakes, or at this time at the latest.":""):next.wake&&next.due?("Wake to feed · due now"):next.whenWakes?tr("Feed when he wakes")+(next.over?` · ~${fmtD(next.h)}`:next.limit?(` · by ${fmtD(next.limit)} at the latest`):""):next.stretch&&!next.due?(`stretched · by ${fmtD(next.h)} at the latest`):next.due?(next.plan&&nowA-next.plan>=0.05?(`due ${fmtDur((nowA-next.plan)*60)} ago`):tr("Feed · due now")):tr(mins>60?`in ${Math.floor(mins/60)} h ${pad(mins%60)} min`:`in ${mins} min`)):"nothing more before "+tD("06:00")}${next&&next.nightZ?"":next&&next.key?`<button class="skip" data-skip="${next.key}">${ui("skip")}</button>`:next&&next.over?`<button class="skip" data-skip="feed@${fmt(next.h)}">${ui("skip")}</button>`:""}${last?`<span class="last">${ui("last")} ${tD(last.t)}${last.type==="bottle"?` · ${vol(last.ml)}`:" · "+("breast")}</span>`:""}</div></div>`}
       <div style="flex:none"><div class="lab" style="margin-bottom:6px">${ui("clayIs")}</div>${U.bar?`<div class="stbadge">${sleeping?"😴 "+ui("sleep"):(sw||last)?"👀 "+ui("awake"):"—"}</div>`:`<div class="state"><button data-state="wake" class="${sw&&!sleeping?"on":""}">👀 ${ui("awake")}</button><button data-state="sleep" class="${sleeping?"on":""}">😴 ${ui("sleep")}</button></div>`}</div></div>
     ${U.bar?"":(()=>{ const types=(S.feedType||"both")==="both"?["bottle","breast"]:[S.feedType]; if(solidsOn(age)) types.push("solids"); const n=types.length; return `<div class="acts ${n===3?"three":n===1?"one":""}">${types.map(t=>`<button class="btn big" data-pickopen="${t}">${ui(t)}</button>`).join("")}</div><div class="acts nappy"><button class="btn" data-nappy="pee">💧 ${ui("pee")}</button><button class="btn" data-nappy="poo">💩 ${ui("poo")}</button></div>`; })()}
     ${U.pick&&!U.bar&&!U.sheet?picker():""}
@@ -1645,7 +1646,7 @@ function othersCheck(tdow, today, nowA) {
       const feeds = ((L[today] && L[today].entries) || []).filter(isFeed);
       const key = c.id + "@" + (feeds.length ? feeds[feeds.length - 1].id : "none") + "@" + fmt(nd.at) + (wk ? "!" : "");
       if (U.aloOff[key]) return;
-      U.alo.push({ id: c.id, name: S.name || c.name || "Baby", at: nd.at, wake: wk, key });
+      U.alo.push({ id: c.id, name: S.name || c.name || "Baby", at: wk && nd.f.limit && nowA >= nd.f.limit - 0.01 ? nd.f.limit : nd.at, wake: wk, key });
     });
   } catch (e) {} finally { S = s0; L = l0; PH = ph0; PACE = null; }
   U.alo.forEach((o) => {
