@@ -533,7 +533,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 <script>
 /* ---------- shared sync ---------- */
 
-const APP_NAME="Bright Birth", APP_VERSION="0.27";
+const APP_NAME="Bright Birth", APP_VERSION="0.28";
 const PRICE={mo:"$7.99",yr:"$39.99",yrMo:"$3.33",save:"58%"};
 const NT="";   // stands for the child's name in every string; swapped in at the last moment
 const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
@@ -1597,9 +1597,9 @@ function exportData() {
 /* D10: add, edit and delete on any day shown */
 function d7(kind, d, today, nowA, inner, todayRows) {
   if (d === today) return todayRows && todayRows.length ? `<details class="d7w" open><summary class="d7">${inner}</summary><div class="d7rows">${sheetRows(todayRows, "tap")}</div></details>` : `<div class="d7">${inner}</div>`;
-  const rows = dayRows(kind, d, today, nowA);
-  const types = S.birth && d >= S.birth ? (kind === "milk" ? ((S.feedType || "both") === "both" ? ["bottle", "breast"] : [S.feedType]) : kind === "nappy" ? ["pee", "poo"] : ["sleep", "wake"]) : [];
-  const lab = { bottle: tr("Bottle"), breast: tr("Breast"), pee: ui("pee"), poo: ui("poo"), sleep: tr("Asleep"), wake: tr("Awake") };
+  const rows = kind === "milk" ? ((L[d] && L[d].entries) || []).filter((x) => isFeed(x) || isSolids(x)).sort((a, b) => toH(a.t) - toH(b.t)) : dayRows(kind, d, today, nowA);
+  const types = S.birth && d >= S.birth ? (kind === "milk" ? ((S.feedType || "both") === "both" ? ["bottle", "breast"] : [S.feedType]).concat(solidsOn(ageDays(d)) ? ["solids"] : []) : kind === "nappy" ? ["pee", "poo"] : ["sleep", "wake"]) : [];
+  const lab = { bottle: tr("Bottle"), breast: tr("Breast"), solids: "Solids", pee: ui("pee"), poo: ui("poo"), sleep: tr("Asleep"), wake: tr("Awake") };
   const add = types.length ? `<div class="frow" style="padding:6px 0 2px;gap:6px"><span class="hint">Add to ${dayMon(d)}</span>${types.map((t) => `<button class="btn quiet sm" data-addpast="${d}|${t}">+ ${lab[t]}</button>`).join("")}</div>` : "";
   if (!rows.length && !add) return `<div class="d7">${inner}</div>`;
   return `<details class="d7w" data-d7="${d}" ${U.openDay === d ? "open" : ""}><summary class="d7">${inner}</summary><div class="d7rows">${rows.length ? sheetRows(rows, "tap", d) : ""}${add}</div></details>`;
@@ -1608,13 +1608,14 @@ function sheetRows(rows, ro, pd) {
   const by = whoTag; const edAttr = pd ? ` data-ed="${pd}"` : "";
   const btns = (x) => ro ? `<span></span>` : `<button class="x" data-delfeed="${x.id}"${edAttr} title="${ui("del")}" aria-label="${ui("del")}">×</button>`;
   const rowOpen = (x) => ro === true || !x.id ? "" : ` data-editfeed="${x.id}"${edAttr} role="button"`;
-  const lab = (x) => isNappy(x) ? (x.type === "pee" ? "💧 " + ui("pee") : "💩 " + ui("poo")) : isFeed(x) ? (x.type === "breast" ? "🤱 " + tr("Breast") + (x.min ? " · " + x.min + " " + ui("minutes") : "") + (x.l || x.r ? " · L " + (x.l || 0) + " R " + (x.r || 0) : "") : "🍼 " + tr("Bottle") + " · " + vol(x.ml || 0)) : (x.type === "sleep" ? "😴 " + tr("Asleep") : "👀 " + tr("Awake"));
+  const lab = (x) => isSolids(x) ? "🥣 Solids · " + (x.portion || "medium") : isNappy(x) ? (x.type === "pee" ? "💧 " + ui("pee") : "💩 " + ui("poo")) : isFeed(x) ? (x.type === "breast" ? "🤱 " + tr("Breast") + (x.min ? " · " + x.min + " " + ui("minutes") : "") + (x.l || x.r ? " · L " + (x.l || 0) + " R " + (x.r || 0) : "") : "🍼 " + tr("Bottle") + " · " + vol(x.ml || 0)) : (x.type === "sleep" ? "😴 " + tr("Asleep") : "👀 " + tr("Awake"));
   return rows.length ? logOrder(rows, rows.map((x) => `<div class="fl"${rowOpen(x)}><span class="t">${tD(x.t)}</span><span>${lab(x)}${x.dur ? `<span class="dur"> · ${x.dur}</span>` : ""}${by(x)}</span>${btns(x)}</div>`)) : `<p class="hint" style="padding:6px 0">${ui("nothing")}</p>`;
 }
 function savePast(date) {
   const md = U.pick.mode, tm = /^\d\d:\d\d$/.test(U.tm || "") ? U.tm : "12:00";
   const e = { id: Date.now().toString(36), t: tm, type: md, who: U.me };
   if (md === "bottle") e.ml = U.ml; else if (md === "breast") { if (U.min) e.min = U.min; if (U.pump) e.pump = U.pump; }
+  else if (md === "solids") { e.portion = U.portion || "medium"; e.ml = (SOLID.find((x) => x[0] === e.portion) || SOLID[1])[1]; }
   L[date] = L[date] || { date, entries: [] }; L[date].date = date;
   const dup = L[date].entries.find((x) => x.type === md && x.t === tm);
   if (dup) { toast("Already logged at " + tm); return; }
