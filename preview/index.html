@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" class="boot"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Bright Birth"><meta name="theme-color" content="#3A2230"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"></head><body><title>Bright Birth</title>
+<!doctype html><html lang="en" class="boot"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bright Birth"><meta name="theme-color" content="#3A2230"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"></head><body><title>Bright Birth</title>
 <style>
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--dvh:100vh;--padt:max(12px,var(--sat))}
 @supports (height:100dvh){:root{--dvh:100dvh}}
@@ -24,8 +24,8 @@
 :root[data-skyhi="1"][data-sky="dark"]{--sky-ink:#fff;--sky-ink-2:#fff;--sky-on:#fff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{height:100%;color-scheme:light;touch-action:manipulation;-webkit-text-size-adjust:100%}
-body{margin:0;background:#FFF6EE;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-block:var(--padt) 48px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior-y:contain}
+html{height:100%;background:#FFF6EE;color-scheme:light;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.4;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));padding-block:var(--padt) 48px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior-y:contain}
 @media (display-mode:standalone){:root{--padt:calc(var(--sat) + 34px)}}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:left;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .18s var(--ease),background .18s var(--ease),color .18s var(--ease),opacity .18s var(--ease),box-shadow .18s var(--ease)}
 button:active{transform:scale(.96)}
@@ -533,7 +533,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 <script>
 /* ---------- shared sync ---------- */
 
-const APP_NAME="Bright Birth", APP_VERSION="0.28";
+const APP_NAME="Bright Birth", APP_VERSION="0.29";
 const PRICE={mo:"$7.99",yr:"$39.99",yrMo:"$3.33",save:"58%"};
 const NT="";   // stands for the child's name in every string; swapped in at the last moment
 const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
@@ -1530,9 +1530,17 @@ render(); (function tick(){ const ms=60000-(Date.now()%60000)+50; setTimeout(()=
   let moonCv=null;
   function moon(r,c){ const d=Math.ceil(r*2+4); if(!moonCv||moonCv.width!==d||moonCv.c!==c){ moonCv=document.createElement("canvas"); moonCv.width=moonCv.height=d; moonCv.c=c; const m=moonCv.getContext("2d"); m.fillStyle=c; m.beginPath(); m.arc(d/2,d/2,r,0,7); m.fill(); m.globalCompositeOperation="destination-out"; m.beginPath(); m.arc(d/2+r*0.42,d/2-r*0.28,r*0.86,0,7); m.fill(); } return moonCv; }
   function glow(x,y,r,c,a){ const g=ctx.createRadialGradient(x,y,r*0.6,x,y,r*2.6); g.addColorStop(0,css(c,a)); g.addColorStop(1,css(c,0)); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r*2.6,0,7); ctx.fill(); }
+  // the status bar: iOS paints it from the page colour and the theme colour, so both follow the top of the sky,
+  // or the background of the full-screen page that is open
+  let barC=""; const barMeta=document.querySelector('meta[name="theme-color"]'); const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("").toUpperCase();
+  const shown=i=>{ const e=$(i); return !!e&&!e.hidden; };
+  function statusBar(c0){ const de=document.documentElement; const c=shown("onb")||shown("lock")?"#FFF6EE":shown("settings")||shown("sheet")?(de.dataset.night==="1"?"#2B1822":"#FFF6EE"):hx(c0);
+    if(c!==barC){ barC=c; de.style.backgroundColor=c; if(barMeta) barMeta.content=c; } }
+  window.skyBar=()=>barC;   // read by the tests
   function frame(now){ const h=bkkNow().hf; const [c0,c1,c2,cc,cd]=skyAt(h); const nf=nightAt(h); const dt=reduce?0:(now-t0)/1000; const sl=findSlot(now);
     const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,css(c0)); g.addColorStop(clamp(sl.frac,0,.3),css(c0)); g.addColorStop(.55,css(c1)); g.addColorStop(1,css(c2)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
     if(nf>0) stars(0.75*nf,dt);
+    statusBar(c0);
     const tx=textOn(h), de=document.documentElement; if(de.dataset.sky!==(tx.dark?"dark":"light")) de.dataset.sky=tx.dark?"dark":"light"; if((de.dataset.skyhi==="1")!==tx.strong) de.dataset.skyhi=tx.strong?"1":"";
     // sun: up from behind the first card at dawn, across the strip, down again at dusk. The moon takes the night.
     const sunF=(h-5.6)/(19.2-5.6), moonF=((h-19.2+24)%24)/10.4; const span=sl.xb-sl.xa, sink=sl.r*3.4;
