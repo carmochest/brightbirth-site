@@ -31,11 +31,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 button:active{transform:scale(.96)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#topband{position:fixed;top:0;left:0;right:0;height:12px;z-index:38;background-color:#A7D2F0}
 .wrap{max-width:500px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
 /* earlier cards paint above later cards' shadows */
 .wrap>*{position:relative} .wrap>:nth-child(1){z-index:9} .wrap>:nth-child(2){z-index:8} .wrap>:nth-child(3){z-index:7} .wrap>:nth-child(4){z-index:6} .wrap>:nth-child(5){z-index:5} .wrap>:nth-child(6){z-index:4} .wrap>:nth-child(7){z-index:3} .wrap>:nth-child(8){z-index:2}
 
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:2px 4px 4px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:5px 4px 4px}
 .top h1{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:0;line-height:1;color:var(--sky-ink);font-variant-numeric:tabular-nums}
 .top>div:first-child{min-width:0}
 .top small{display:block;font-size:12.5px;font-weight:400;color:var(--sky-ink-2);margin-top:4px;line-height:1.3}
@@ -506,7 +507,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 .big .zz{display:block;font-size:30px;letter-spacing:-.01em;line-height:1.15;padding:6px 0 4px}
 </style>
 
-<canvas id="sky" aria-hidden="true"></canvas><div id="probe" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas><div id="topband" aria-hidden="true"></div><div id="probe" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top"><div><h1 id="clock">00:00</h1><small id="dateline"></small></div><div class="topr"><button class="kid" id="kidBtn" data-kid aria-label="Child" hidden></button><button class="gear" id="goalBtn" data-sheetopen="goals" aria-label="Goals"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></button><button class="gear" id="dataBtn" data-sheetopen="data" aria-label="This week's data"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg></button><button class="gear" id="gearBtn" data-setopen aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
   <div id="alarm" hidden></div>
@@ -533,7 +534,7 @@ html.boot *{transition:none!important;animation-duration:.001s!important;animati
 <script>
 /* ---------- shared sync ---------- */
 
-const APP_NAME="Bright Birth", APP_VERSION="0.29";
+const APP_NAME="Bright Birth", APP_VERSION="0.30";
 const PRICE={mo:"$7.99",yr:"$39.99",yrMo:"$3.33",save:"58%"};
 const NT="";   // stands for the child's name in every string; swapped in at the last moment
 const escH=t=>String(t==null?"":t).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[ch]);
@@ -1534,8 +1535,9 @@ render(); (function tick(){ const ms=60000-(Date.now()%60000)+50; setTimeout(()=
   // or the background of the full-screen page that is open
   let barC=""; const barMeta=document.querySelector('meta[name="theme-color"]'); const hx=c=>"#"+c.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("").toUpperCase();
   const shown=i=>{ const e=$(i); return !!e&&!e.hidden; };
-  function statusBar(c0){ const de=document.documentElement; const c=shown("onb")||shown("lock")?"#FFF6EE":shown("settings")||shown("sheet")?(de.dataset.night==="1"?"#2B1822":"#FFF6EE"):hx(c0);
-    if(c!==barC){ barC=c; de.style.backgroundColor=c; if(barMeta) barMeta.content=c; } }
+  function statusBar(c0){ const de=document.documentElement; const full=shown("onb")||shown("lock")||shown("settings")||shown("sheet"); const c=full?(de.dataset.night==="1"?"#2B1822":"#FFF6EE"):hx(c0);
+    const tb=$("topband"); if(tb){ const z=full?"95":""; if(tb.style.zIndex!==z) tb.style.zIndex=z; }
+    if(c!==barC){ barC=c; de.style.backgroundColor=c; if(barMeta) barMeta.content=c; if(tb) tb.style.backgroundColor=c; } }
   window.skyBar=()=>barC;   // read by the tests
   function frame(now){ const h=bkkNow().hf; const [c0,c1,c2,cc,cd]=skyAt(h); const nf=nightAt(h); const dt=reduce?0:(now-t0)/1000; const sl=findSlot(now);
     const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,css(c0)); g.addColorStop(clamp(sl.frac,0,.3),css(c0)); g.addColorStop(.55,css(c1)); g.addColorStop(1,css(c2)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
